@@ -1,0 +1,44 @@
+{
+  "dispatch_batch_id": "dispatch-violin-20261207-a",
+  "dispatch_epoch": 1765200000,
+  "tickets": [
+    {
+      "ticket_id": "T-VLN-101",
+      "client_id": "player-zhou-01",
+      "instrument_type": "violin",
+      "symptom_code": "wolf_tone_g_string",
+      "wood_age_yrs": 45.0,
+      "top_plate_arch_mm": 15.8,
+      "humidity_pct": 47.0,
+      "string_tension_kg": 24.2
+    },
+    {
+      "ticket_id": "T-VLN-102",
+      "client_id": "player-wu-09",
+      "instrument_type": "violin",
+      "symptom_code": "post_slip_buzz",
+      "wood_age_yrs": 24.0,
+      "top_plate_arch_mm": 15.2,
+      "humidity_pct": 51.0,
+      "string_tension_kg": 22.8
+    },
+    {
+      "ticket_id": "T-VLN-103",
+      "client_id": "player-chen-14",
+      "instrument_type": "violin",
+      "symptom_code": "seasonal_bridge_tilt",
+      "wood_age_yrs": 62.0,
+      "top_plate_arch_mm": 16.4,
+      "humidity_pct": 43.0,
+      "string_tension_kg": 23.6
+    }
+  ],
+  "arm_telemetry": {
+    "layer_id": "luthier_matching_algo",
+    "control_arm": "control_master",
+    "treatment_arm": "treat_acoustic_nn",
+    "observed_counts": {"control_master": 122, "treat_acoustic_nn": 118},
+    "control_buzz_rates": [0.04, 0.05, 0.03, 0.06, 0.04, 0.05, 0.04, 0.03, 0.05, 0.04, 0.04, 0.05, 0.03, 0.04, 0.05, 0.04],
+    "treatment_buzz_rates": [0.03, 0.04, 0.03, 0.04, 0.02, 0.03, 0.04, 0.03, 0.03, 0.04, 0.02, 0.03, 0.04, 0.03, 0.03, 0.03]
+  }
+}

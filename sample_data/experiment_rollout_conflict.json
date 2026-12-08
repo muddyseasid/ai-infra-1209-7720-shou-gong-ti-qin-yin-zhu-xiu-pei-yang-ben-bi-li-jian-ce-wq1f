@@ -1,0 +1,57 @@
+{
+  "registry_id": "workshop-soundpost-ab",
+  "expected_revision": 1,
+  "breaker_policy": {
+    "max_buzz_rework_rate": 0.14,
+    "max_rework_zscore": 2.75,
+    "srm_chi2_critical": 6.635,
+    "min_arm_samples": 15
+  },
+  "layers": [
+    {
+      "layer_id": "luthier_matching_algo",
+      "layer_salt": "salt-luthier-rank-2026-v2",
+      "mutex_domain": "dispatch_core",
+      "priority": 120,
+      "effective_start": 1765000000,
+      "effective_end": 1766000000,
+      "active": true,
+      "tripped": false,
+      "fallback_arm": "control_master",
+      "arms": [
+        {"arm_id": "control_master", "weight": 0.40},
+        {"arm_id": "treat_acoustic_nn", "weight": 0.60}
+      ]
+    },
+    {
+      "layer_id": "wolf_tone_mutex_guard",
+      "layer_salt": "salt-wolf-guard-2026",
+      "mutex_domain": "dispatch_core",
+      "priority": 200,
+      "effective_start": 1765150000,
+      "effective_end": 1765800000,
+      "active": true,
+      "tripped": false,
+      "fallback_arm": "control_master",
+      "arms": [
+        {"arm_id": "control_master", "weight": 0.70},
+        {"arm_id": "wolf_eliminator_specialist", "weight": 0.30}
+      ]
+    },
+    {
+      "layer_id": "soundpost_tension_preset",
+      "layer_salt": "salt-tension-preset-2026",
+      "mutex_domain": "acoustic_tuning",
+      "priority": 90,
+      "effective_start": 1765000000,
+      "effective_end": 1766000000,
+      "active": true,
+      "tripped": false,
+      "fallback_arm": "std_spruce_fit",
+      "arms": [
+        {"arm_id": "std_spruce_fit", "weight": 0.50},
+        {"arm_id": "high_arch_alpine", "weight": 0.50}
+      ]
+    }
+  ]
+}

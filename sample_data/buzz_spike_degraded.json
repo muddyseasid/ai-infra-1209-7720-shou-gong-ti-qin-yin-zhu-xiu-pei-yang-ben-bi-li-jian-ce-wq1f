@@ -1,0 +1,45 @@
+{
+  "dispatch_batch_id": "dispatch-violin-degraded-99",
+  "dispatch_epoch": 1765200000,
+  "tickets": [
+    {
+      "ticket_id": "T-OOD-CELLO",
+      "client_id": "player-ood-01",
+      "instrument_type": "electric_cello",
+      "symptom_code": "heavy_tailpiece_rattle",
+      "wood_age_yrs": 2.0,
+      "top_plate_arch_mm": 25.5,
+      "humidity_pct": 86.0,
+      "string_tension_kg": 37.5
+    },
+    {
+      "ticket_id": "T-BAD-NAN",
+      "client_id": "player-bad-02",
+      "instrument_type": "violin",
+      "symptom_code": "open_seam_buzz",
+      "wood_age_yrs": 18.0,
+      "top_plate_arch_mm": "NaN",
+      "humidity_pct": 48.0,
+      "string_tension_kg": 23.0
+    },
+    {
+      "ticket_id": "T-VLN-VALID",
+      "client_id": "player-ok-03",
+      "instrument_type": "violin",
+      "symptom_code": "wolf_tone_d_string",
+      "wood_age_yrs": 35.0,
+      "top_plate_arch_mm": 15.5,
+      "humidity_pct": 47.0,
+      "string_tension_kg": 23.5
+    }
+  ],
+  "arm_telemetry": {
+    "layer_id": "luthier_matching_algo",
+    "control_arm": "control_master",
+    "treatment_arm": "treat_acoustic_nn",
+    "observed_counts": {"control_master": 180, "treat_acoustic_nn": 60},
+    "control_buzz_rates": [10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05, 10000.05],
+    "treatment_buzz_rates": [10000.28, 10000.31, 10000.26, 10000.30, 10000.29, 10000.33, 10000.27, 10000.32, 10000.29, 10000.30, 10000.28, 10000.31, 10000.30, 10000.29, 10000.32, 10000.30],
+    "raw_treatment_rework_rate": 0.24
+  }
+}

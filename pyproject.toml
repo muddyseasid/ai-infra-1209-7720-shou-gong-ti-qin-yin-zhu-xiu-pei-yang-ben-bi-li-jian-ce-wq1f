@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "violin-luthier-ab"
+version = "0.5.0"
+description = "Handmade violin soundpost luthier recommendation orthogonal traffic splitter and buzz rework circuit breaker"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
