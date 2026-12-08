@@ -9,7 +9,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from violin_luthier_ab.luthier_req_router import prepare_repair_tickets
 from violin_luthier_ab.luthier_store import (
@@ -17,7 +17,9 @@ from violin_luthier_ab.luthier_store import (
     RegistryHashMismatchError,
     RegistryRevisionConflictError,
 )
+from violin_luthier_ab.adaptive_noise_policy import adjudicate_noise_suppression
 from violin_luthier_ab.pipeline import LuthierExperimentPipeline, read_json_config
+from violin_luthier_ab.probe_workstation_guard import evaluate_probe_fleet
 from violin_luthier_ab.strings_oos_probe import screen_ticket_batch
 
 API_ROUTE_CATALOG: tuple[dict[str, str], ...] = (
@@ -30,6 +32,10 @@ API_ROUTE_CATALOG: tuple[dict[str, str], ...] = (
     {"method": "POST", "path": "/api/ab/breaker/evaluate", "summary": "Evaluate and trigger buzz circuit breaker"},
     {"method": "POST", "path": "/api/ab/uplift", "summary": "Compute Welch uplift and confidence interval"},
     {"method": "POST", "path": "/api/ab/oos-probe", "summary": "Run OOD specialty calibration screening"},
+    {"method": "POST", "path": "/api/ab/monitor/verdict", "summary": "Probe isolation, noise scale, consolidated stop/release verdict"},
+    {"method": "GET", "path": "/api/ab/verdicts", "summary": "Read back persisted monitoring verdict records"},
+    {"method": "POST", "path": "/api/ab/probe/guard", "summary": "Detect probe glitches and isolate probes/workstations"},
+    {"method": "POST", "path": "/api/ab/noise/policy", "summary": "Adjudicate noise-suppression scale with review basis"},
     {"method": "GET", "path": "/api/ab/ledger", "summary": "Inspect A/B ledger receipts and breaker trips"},
 )
 
@@ -38,12 +44,19 @@ def build_http_pipeline(
     db_path: str | Path = ":memory:",
     policy_path: str | Path | None = None,
     seed_path: str | Path | None = None,
+    monitoring_path: str | Path | None = None,
 ) -> tuple[LuthierRegistryStore, LuthierExperimentPipeline]:
     root = Path(__file__).resolve().parents[2]
     pol = read_json_config(policy_path or root / "configs" / "ab_policy.json")
     seed = read_json_config(seed_path or root / "configs" / "luthier_seed.json")
+    mon_path = monitoring_path or os.environ.get("LUTHIER_MONITORING_POLICY_PATH")
+    if mon_path is None and (root / "configs" / "monitoring_policy.json").exists():
+        mon_path = root / "configs" / "monitoring_policy.json"
+    monitoring = read_json_config(mon_path) if mon_path and Path(mon_path).exists() else {}
     store = LuthierRegistryStore(db_path)
-    return store, LuthierExperimentPipeline(store=store, policy_spec=pol, seed_cfg=seed)
+    return store, LuthierExperimentPipeline(
+        store=store, policy_spec=pol, seed_cfg=seed, monitoring_cfg=monitoring
+    )
 
 
 def dispatch(
@@ -86,6 +99,7 @@ def dispatch(
             return HTTPStatus.OK, {
                 "breaker": out["breaker"],
                 "telemetry": out["telemetry"],
+                "probe_guard": out.get("probe_guard"),
                 "active_edition_after": out["active_edition_after"],
             }
         if verb == "POST" and clean_path == "/api/ab/uplift":
@@ -94,6 +108,41 @@ def dispatch(
             parsed = prepare_repair_tickets(body)
             _, screening = screen_ticket_batch(parsed.valid_tickets, pipeline.seed_cfg)
             return HTTPStatus.OK, screening.to_dict()
+        if verb == "POST" and clean_path == "/api/ab/monitor/verdict":
+            out = pipeline.run_monitoring_verdict(
+                body,
+                apply_breaker=bool(body.get("apply_breaker", True)),
+                persist=bool(body.get("persist", True)),
+            )
+            return HTTPStatus.OK, out
+        if verb == "GET" and clean_path == "/api/ab/verdicts":
+            query = parse_qs(urlparse(path).query)
+            try:
+                limit = min(200, max(1, int((query.get("limit") or ["50"])[0])))
+            except ValueError:
+                limit = 50
+            layer_id = (query.get("layer_id") or [None])[0]
+            return HTTPStatus.OK, {
+                "verdicts": pipeline.store.query_verdict_records(limit=limit, layer_id=layer_id),
+            }
+        if verb == "POST" and clean_path == "/api/ab/probe/guard":
+            probe_cfg = pipeline.monitoring_cfg.get("probe_guard") if isinstance(pipeline.monitoring_cfg, dict) else None
+            report = evaluate_probe_fleet(body, cfg=probe_cfg)
+            return HTTPStatus.OK, report.to_dict()
+        if verb == "POST" and clean_path == "/api/ab/noise/policy":
+            series = body.get("series") or body.get("values") or body.get("buzz_rates") or ()
+            noise_cfg = pipeline.monitoring_cfg.get("noise_policy") if isinstance(pipeline.monitoring_cfg, dict) else None
+            decision = adjudicate_noise_suppression(
+                [float(v) for v in series],
+                cfg=noise_cfg,
+                arm_id=str(body.get("arm_id", "treatment")),
+            )
+            return HTTPStatus.OK, decision.to_dict()
+        if verb == "POST" and clean_path == "/api/ab/bench/run":
+            from violin_luthier_ab.performance_bench import run_benchmark
+
+            report = run_benchmark(pipeline.monitoring_cfg)
+            return HTTPStatus.OK if report.passed else HTTPStatus.UNPROCESSABLE_ENTITY, report.to_dict()
         if verb == "GET" and clean_path == "/api/ab/ledger":
             return HTTPStatus.OK, {
                 "overview": pipeline.ledger_overview(),

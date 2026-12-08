@@ -1,0 +1,528 @@
+{
+  "schema_version": "1.0",
+  "description": "音柱修配监测故障重放场景集（探头毛刺隔离/爆音重抑/换季渐进潮/全零零方差）",
+  "scenarios": [
+    {
+      "scenario_id": "probe_glitch_isolation",
+      "title": "探头突发毛刺：隔离故障探头与工位，其他工位照常判定",
+      "payload": {
+        "run_id": "fault-probe-glitch-fleet",
+        "batch_id": "fault-probe-glitch-batch",
+        "dispatch_epoch": 1765200000,
+        "layer_id": "luthier_matching_algo",
+        "probe_telemetry": {
+          "probes": [
+            {
+              "probe_id": "P-ALPHA-1",
+              "workstation_id": "WS-ALPHA",
+              "signal": [
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.05
+              ]
+            },
+            {
+              "probe_id": "P-BETA-1",
+              "workstation_id": "WS-BETA",
+              "signal": [
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                1.25,
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.05
+              ]
+            },
+            {
+              "probe_id": "P-GAMMA-1",
+              "workstation_id": "WS-GAMMA",
+              "signal": [
+                0.04,
+                0.05,
+                0.04,
+                0.05,
+                0.04,
+                0.05,
+                0.04,
+                0.05,
+                0.04,
+                0.05,
+                0.04,
+                0.05,
+                0.04,
+                0.05,
+                0.04,
+                0.05
+              ]
+            }
+          ]
+        },
+        "workstations": [
+          {
+            "workstation_id": "WS-ALPHA",
+            "name": "一号工位",
+            "observed_counts": {
+              "control_master": 120,
+              "treat_acoustic_nn": 120
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.04,
+              0.03,
+              0.05,
+              0.04,
+              0.04,
+              0.05,
+              0.03,
+              0.04,
+              0.05,
+              0.04
+            ],
+            "treatment_buzz_rates": [
+              0.03,
+              0.04,
+              0.03,
+              0.04,
+              0.02,
+              0.03,
+              0.04,
+              0.03,
+              0.03,
+              0.04,
+              0.02,
+              0.03,
+              0.04,
+              0.03,
+              0.03,
+              0.03
+            ]
+          },
+          {
+            "workstation_id": "WS-BETA",
+            "name": "二号工位（探头毛刺）",
+            "observed_counts": {
+              "control_master": 80,
+              "treat_acoustic_nn": 80
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04,
+              0.04
+            ],
+            "treatment_buzz_rates": [
+              0.05,
+              0.06,
+              0.05,
+              0.06,
+              0.05,
+              0.06,
+              0.95,
+              0.06,
+              0.05,
+              0.06,
+              0.05,
+              0.06,
+              0.05,
+              0.06,
+              0.05,
+              0.06
+            ]
+          },
+          {
+            "workstation_id": "WS-GAMMA",
+            "name": "三号工位（换季干燥）",
+            "observed_counts": {
+              "control_master": 96,
+              "treat_acoustic_nn": 96
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.04,
+              0.03,
+              0.05,
+              0.04,
+              0.04,
+              0.05,
+              0.03,
+              0.04,
+              0.05,
+              0.04
+            ],
+            "treatment_buzz_rates": [
+              0.03,
+              0.039,
+              0.048,
+              0.057,
+              0.066,
+              0.075,
+              0.084,
+              0.093,
+              0.102,
+              0.111,
+              0.12,
+              0.129,
+              0.138,
+              0.147,
+              0.156,
+              0.165
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "fleet_disposition": "STOP_REPAIR",
+        "isolated_workstation_ids": [
+          "WS-BETA"
+        ],
+        "active_workstation_ids": [
+          "WS-ALPHA",
+          "WS-GAMMA"
+        ],
+        "station": {
+          "WS-ALPHA": "RELEASE",
+          "WS-BETA": "PENDING_REVIEW",
+          "WS-GAMMA": "STOP_REPAIR"
+        },
+        "noise_scale_station": {
+          "WS-GAMMA": "LIGHT"
+        }
+      }
+    },
+    {
+      "scenario_id": "burst_pop_heavy_suppress",
+      "title": "突发爆音：系统裁定重手抑噪，避免误停且留复查依据",
+      "payload": {
+        "run_id": "fault-burst-heavy",
+        "batch_id": "fault-burst-batch",
+        "dispatch_epoch": 1765200000,
+        "layer_id": "luthier_matching_algo",
+        "probe_telemetry": {
+          "probes": [
+            {
+              "probe_id": "P-MAIN",
+              "workstation_id": "WS-MAIN",
+              "signal": [
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.06,
+                0.05,
+                0.04,
+                0.05,
+                0.05
+              ]
+            }
+          ]
+        },
+        "workstations": [
+          {
+            "workstation_id": "WS-MAIN",
+            "name": "爆音工位",
+            "observed_counts": {
+              "control_master": 110,
+              "treat_acoustic_nn": 110
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.04,
+              0.03,
+              0.05,
+              0.04,
+              0.04,
+              0.05,
+              0.03,
+              0.04,
+              0.05,
+              0.04
+            ],
+            "treatment_buzz_rates": [
+              0.04,
+              0.05,
+              0.03,
+              0.06,
+              0.04,
+              0.05,
+              0.92,
+              0.04,
+              0.05,
+              0.04,
+              0.05,
+              0.88,
+              0.04,
+              0.03,
+              0.05,
+              0.04
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "fleet_disposition": "RELEASE",
+        "noise_scale": "HEAVY",
+        "raw_breaker_tripped": true,
+        "cleaned_breaker_tripped": false,
+        "basis_hash_present": true
+      }
+    },
+    {
+      "scenario_id": "seasonal_gradual_tide",
+      "title": "换季干燥渐进杂音潮：轻量趋势保持抑噪，杂音潮不被抹平",
+      "payload": {
+        "run_id": "fault-seasonal-gradual",
+        "batch_id": "fault-seasonal-batch",
+        "dispatch_epoch": 1765200000,
+        "layer_id": "luthier_matching_algo",
+        "workstations": [
+          {
+            "workstation_id": "WS-DRY",
+            "name": "换季干燥工位",
+            "observed_counts": {
+              "control_master": 100,
+              "treat_acoustic_nn": 100
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.04,
+              0.04,
+              0.05,
+              0.04,
+              0.04,
+              0.05,
+              0.04,
+              0.04,
+              0.05,
+              0.04,
+              0.04,
+              0.04,
+              0.05,
+              0.04,
+              0.04,
+              0.04
+            ],
+            "treatment_buzz_rates": [
+              0.03,
+              0.04,
+              0.05,
+              0.06,
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.11,
+              0.12,
+              0.13,
+              0.14,
+              0.15,
+              0.16,
+              0.17,
+              0.18
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "fleet_disposition": "STOP_REPAIR",
+        "noise_scale": "LIGHT",
+        "cleaned_breaker_tripped": true,
+        "gradual_pattern": true
+      }
+    },
+    {
+      "scenario_id": "zero_zero_pending_with_prior",
+      "title": "对照与实验组全零零方差：保留原结论待复核，不作放行证据",
+      "payload": {
+        "run_id": "fault-zero-zero",
+        "batch_id": "fault-zero-zero-batch",
+        "dispatch_epoch": 1765200000,
+        "layer_id": "luthier_matching_algo",
+        "workstations": [
+          {
+            "workstation_id": "WS-ZERO",
+            "name": "全零计数工位",
+            "observed_counts": {
+              "control_master": 80,
+              "treat_acoustic_nn": 80
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "treatment_buzz_rates": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "prior_conclusion": "STOP_REPAIR"
+      },
+      "expect": {
+        "fleet_disposition": "PENDING_REVIEW",
+        "release_evidence": false,
+        "zero_zero_variance": true,
+        "preserved_disposition": "STOP_REPAIR"
+      }
+    },
+    {
+      "scenario_id": "zero_zero_pending_no_prior",
+      "title": "对照与实验组全零零方差：保留原结论待复核，不作放行证据",
+      "payload": {
+        "run_id": "fault-zero-zero",
+        "batch_id": "fault-zero-zero-batch",
+        "dispatch_epoch": 1765200000,
+        "layer_id": "luthier_matching_algo",
+        "workstations": [
+          {
+            "workstation_id": "WS-ZERO",
+            "name": "全零计数工位",
+            "observed_counts": {
+              "control_master": 80,
+              "treat_acoustic_nn": 80
+            },
+            "control_arm": "control_master",
+            "treatment_arm": "treat_acoustic_nn",
+            "control_buzz_rates": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "treatment_buzz_rates": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "fleet_disposition": "PENDING_REVIEW",
+        "release_evidence": false,
+        "zero_zero_variance": true,
+        "preserved_disposition": null
+      }
+    }
+  ]
+}

@@ -129,6 +129,20 @@ class LuthierRegistryStore:
                     event_kind TEXT NOT NULL,
                     logged_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS monitoring_verdict_records (
+                    verdict_id TEXT PRIMARY KEY,
+                    batch_id TEXT NOT NULL,
+                    layer_id TEXT NOT NULL,
+                    scope TEXT NOT NULL,
+                    station_id TEXT,
+                    disposition TEXT NOT NULL,
+                    review_required INTEGER NOT NULL,
+                    release_evidence INTEGER NOT NULL,
+                    preserved_disposition TEXT,
+                    hold_reason_code TEXT,
+                    record_json TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL
+                );
                 """
             )
             self._db.commit()
@@ -420,6 +434,77 @@ class LuthierRegistryStore:
                 }
                 for r in rows
             ]
+
+    def append_verdict_record(self, record: dict[str, Any]) -> dict[str, Any]:
+        """Persist a consolidated stop/release/pending-review verdict record."""
+        verdict_id = str(record["verdict_id"])
+        ts = str(record.get("recorded_at") or _epoch_iso())
+        with self._guard:
+            found = self._db.execute(
+                "SELECT verdict_id, recorded_at FROM monitoring_verdict_records WHERE verdict_id = ?",
+                (verdict_id,),
+            ).fetchone()
+            if found is not None:
+                return {"verdict_id": verdict_id, "recorded_at": found["recorded_at"], "replayed": True}
+            self._db.execute(
+                """
+                INSERT INTO monitoring_verdict_records
+                (verdict_id, batch_id, layer_id, scope, station_id, disposition,
+                 review_required, release_evidence, preserved_disposition,
+                 hold_reason_code, record_json, recorded_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    verdict_id,
+                    str(record.get("batch_id", "")),
+                    str(record.get("layer_id", "")),
+                    str(record.get("scope", "fleet")),
+                    record.get("station_id"),
+                    str(record.get("disposition", "")),
+                    1 if record.get("review_required") else 0,
+                    1 if record.get("release_evidence") else 0,
+                    record.get("preserved_disposition"),
+                    record.get("hold_reason_code"),
+                    json.dumps(record, ensure_ascii=False),
+                    ts,
+                ),
+            )
+            self._db.commit()
+        return {"verdict_id": verdict_id, "recorded_at": ts, "replayed": False}
+
+    def query_verdict_records(
+        self,
+        limit: int = 50,
+        layer_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Read back persisted verdict records (newest first)."""
+        with self._guard:
+            if layer_id is None:
+                rows = self._db.execute(
+                    """
+                    SELECT verdict_id, batch_id, layer_id, scope, station_id, disposition,
+                           review_required, release_evidence, preserved_disposition,
+                           hold_reason_code, record_json, recorded_at
+                    FROM monitoring_verdict_records
+                    ORDER BY recorded_at DESC, verdict_id DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+            else:
+                rows = self._db.execute(
+                    """
+                    SELECT verdict_id, batch_id, layer_id, scope, station_id, disposition,
+                           review_required, release_evidence, preserved_disposition,
+                           hold_reason_code, record_json, recorded_at
+                    FROM monitoring_verdict_records
+                    WHERE layer_id = ?
+                    ORDER BY recorded_at DESC, verdict_id DESC
+                    LIMIT ?
+                    """,
+                    (layer_id, limit),
+                ).fetchall()
+            return [json.loads(r["record_json"]) for r in rows]
 
     def atomic_dump_json(self, destination: str | Path, content: dict[str, Any]) -> dict[str, Any]:
         dest = Path(destination)

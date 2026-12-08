@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "verdict_book_default": "artifacts/monitoring_verdict_book.json",
+  "probe_guard": {
+    "min_series_points": 3,
+    "glitch_robust_z": 6.0,
+    "glitch_min_abs_deviation": 0.10,
+    "transience_return_ratio": 0.55,
+    "severe_robust_z": 20.0
+  },
+  "noise_policy": {
+    "burst_robust_z": 6.0,
+    "burst_min_abs_deviation": 0.10,
+    "gradual_norm_drift_min": 1.2,
+    "gradual_half_mean_ratio": 0.15,
+    "gradual_rising_step_fraction": 0.6,
+    "scales": {
+      "OFF": {"window": 1, "clip_robust_z": null, "smoother": "identity"},
+      "LIGHT": {"window": 3, "clip_robust_z": null, "smoother": "centered_moving_average"},
+      "MEDIUM": {"window": 5, "clip_robust_z": 6.0, "smoother": "winsorized_moving_average"},
+      "HEAVY": {"window": 5, "clip_robust_z": 4.0, "smoother": "winsorized_moving_average"}
+    }
+  },
+  "bench": {
+    "baseline_reference_ops_per_sec": 2000.0,
+    "min_throughput_ratio": 1.30,
+    "max_tail_latency_p99_ms": 100.0,
+    "max_peak_memory_mb": 256.0,
+    "peak_iterations": 1000,
+    "baseline_iterations": 300,
+    "warmup": 30,
+    "rounds": 4
+  }
+}

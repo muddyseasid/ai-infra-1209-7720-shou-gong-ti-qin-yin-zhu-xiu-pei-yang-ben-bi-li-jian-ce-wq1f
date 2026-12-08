@@ -1,0 +1,57 @@
+{
+  "run_id": "sample-probe-glitch-fleet-001",
+  "batch_id": "sample-probe-glitch-batch",
+  "dispatch_epoch": 1765200000,
+  "layer_id": "luthier_matching_algo",
+  "probe_telemetry": {
+    "probes": [
+      {
+        "probe_id": "P-ALPHA-1",
+        "workstation_id": "WS-ALPHA",
+        "label": "一号工位主拾音探头",
+        "signal": [0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.05]
+      },
+      {
+        "probe_id": "P-BETA-1",
+        "workstation_id": "WS-BETA",
+        "label": "二号工位毛刺探头",
+        "signal": [0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 1.25, 0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.05]
+      },
+      {
+        "probe_id": "P-GAMMA-1",
+        "workstation_id": "WS-GAMMA",
+        "label": "三号工位主拾音探头",
+        "signal": [0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.05]
+      }
+    ]
+  },
+  "workstations": [
+    {
+      "workstation_id": "WS-ALPHA",
+      "name": "一号修配工位",
+      "observed_counts": {"control_master": 120, "treat_acoustic_nn": 120},
+      "control_arm": "control_master",
+      "treatment_arm": "treat_acoustic_nn",
+      "control_buzz_rates": [0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.03, 0.05, 0.04, 0.04, 0.05, 0.03, 0.04, 0.05, 0.04],
+      "treatment_buzz_rates": [0.03, 0.04, 0.03, 0.04, 0.02, 0.03, 0.04, 0.03, 0.03, 0.04, 0.02, 0.03, 0.04, 0.03, 0.03, 0.03]
+    },
+    {
+      "workstation_id": "WS-BETA",
+      "name": "二号修配工位（探头突发毛刺）",
+      "observed_counts": {"control_master": 80, "treat_acoustic_nn": 80},
+      "control_arm": "control_master",
+      "treatment_arm": "treat_acoustic_nn",
+      "control_buzz_rates": [0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04],
+      "treatment_buzz_rates": [0.05, 0.06, 0.05, 0.06, 0.05, 0.06, 0.95, 0.06, 0.05, 0.06, 0.05, 0.06, 0.05, 0.06, 0.05, 0.06]
+    },
+    {
+      "workstation_id": "WS-GAMMA",
+      "name": "三号修配工位（换季干燥渐进杂音潮）",
+      "observed_counts": {"control_master": 96, "treat_acoustic_nn": 96},
+      "control_arm": "control_master",
+      "treatment_arm": "treat_acoustic_nn",
+      "control_buzz_rates": [0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.03, 0.05, 0.04, 0.04, 0.05, 0.03, 0.04, 0.05, 0.04],
+      "treatment_buzz_rates": [0.03, 0.039, 0.048, 0.057, 0.066, 0.075, 0.084, 0.093, 0.102, 0.111, 0.12, 0.129, 0.138, 0.147, 0.156, 0.165]
+    }
+  ]
+}

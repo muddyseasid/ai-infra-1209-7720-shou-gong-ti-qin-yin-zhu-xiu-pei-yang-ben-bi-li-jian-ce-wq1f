@@ -1,0 +1,27 @@
+{
+  "run_id": "sample-burst-heavy-suppress-001",
+  "batch_id": "sample-burst-batch",
+  "dispatch_epoch": 1765200000,
+  "layer_id": "luthier_matching_algo",
+  "note": "单点爆音场景：系统裁定 HEAVY 抑噪（稳健截尾+5 点平滑），原始爆音不触发停修误判；原始序列、尺度规则与 basis_hash 全部留档可复查。",
+  "probe_telemetry": {
+    "probes": [
+      {
+        "probe_id": "P-BURST-1",
+        "workstation_id": "WS-BURST",
+        "signal": [0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.06, 0.05, 0.04, 0.05, 0.05]
+      }
+    ]
+  },
+  "workstations": [
+    {
+      "workstation_id": "WS-BURST",
+      "name": "爆音工位（重手抑噪避免误停）",
+      "observed_counts": {"control_master": 110, "treat_acoustic_nn": 110},
+      "control_arm": "control_master",
+      "treatment_arm": "treat_acoustic_nn",
+      "control_buzz_rates": [0.04, 0.05, 0.04, 0.05, 0.04, 0.05, 0.04, 0.03, 0.05, 0.04, 0.04, 0.05, 0.03, 0.04, 0.05, 0.04],
+      "treatment_buzz_rates": [0.04, 0.05, 0.03, 0.06, 0.04, 0.05, 0.92, 0.04, 0.05, 0.04, 0.05, 0.88, 0.04, 0.03, 0.05, 0.04]
+    }
+  ]
+}

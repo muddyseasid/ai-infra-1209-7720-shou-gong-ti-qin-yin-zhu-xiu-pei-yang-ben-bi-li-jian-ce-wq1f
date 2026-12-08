@@ -37,3 +37,9 @@ target/
 *.o
 *.obj
 .DS_Store
+
+# 监测结论簿与压测产物（可由 CLI --book/--output 显式指定到临时目录）
+artifacts/
+verdict-books/
+test-artifacts/
+*.verdict.json

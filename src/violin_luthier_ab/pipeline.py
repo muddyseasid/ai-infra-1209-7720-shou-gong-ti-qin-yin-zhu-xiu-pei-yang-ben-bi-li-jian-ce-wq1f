@@ -14,6 +14,12 @@ from violin_luthier_ab.luthier_ab_ledger import (
 )
 from violin_luthier_ab.luthier_req_router import prepare_repair_tickets
 from violin_luthier_ab.luthier_store import LuthierRegistryStore
+from violin_luthier_ab.monitoring_verdict import (
+    VerdictBook,
+    atomic_write_json,
+    evaluate_monitoring_fleet,
+)
+from violin_luthier_ab.probe_workstation_guard import evaluate_probe_fleet, extract_probe_signals
 from violin_luthier_ab.soundpost_ortho_matrix import assign_orthogonal_layers
 from violin_luthier_ab.strings_oos_probe import screen_ticket_batch
 from violin_luthier_ab.strings_uplift_eval import ArmOutcomeSeries, compute_welch_uplift
@@ -37,10 +43,12 @@ class LuthierExperimentPipeline:
         store: LuthierRegistryStore,
         policy_spec: dict[str, Any],
         seed_cfg: dict[str, Any],
+        monitoring_cfg: dict[str, Any] | None = None,
     ) -> None:
         self.store = store
         self.policy_spec = dict(policy_spec)
         self.seed_cfg = dict(seed_cfg)
+        self.monitoring_cfg = dict(monitoring_cfg or {})
         self.registry_id = str(self.policy_spec.get("registry_id", "workshop-soundpost-ab"))
         ensure_initial_edition(self.store, self.policy_spec)
 
@@ -90,6 +98,11 @@ class LuthierExperimentPipeline:
                 apply_breaker=apply_breaker,
             )
 
+        probe_guard_report = None
+        if extract_probe_signals(batch_payload):
+            probe_cfg = self.monitoring_cfg.get("probe_guard") if isinstance(self.monitoring_cfg, dict) else None
+            probe_guard_report = evaluate_probe_fleet(batch_payload, cfg=probe_cfg).to_dict()
+
         return {
             "edition": edition.to_dict(),
             "routing": parsed.to_dict(),
@@ -99,6 +112,7 @@ class LuthierExperimentPipeline:
             "telemetry": None if telemetry_report is None else telemetry_report.to_dict(),
             "breaker": None if breaker_decision is None else breaker_decision.to_dict(),
             "uplift": None if uplift_report is None else uplift_report.to_dict(),
+            "probe_guard": probe_guard_report,
             "active_edition_after": get_current_edition(self.store, self.registry_id).to_dict(),
         }
 
@@ -150,6 +164,105 @@ class LuthierExperimentPipeline:
             values=tuple(float(v) for v in (payload.get("treatment_values") or ())),
         )
         return compute_welch_uplift(ctrl, treat).to_dict()
+
+    # ------------------------------------------------------------------
+    # Consolidated stop-repair / release verdict entry
+    # ------------------------------------------------------------------
+    def _resolve_prior_verdict(
+        self,
+        payload: dict[str, Any],
+        layer_id: str,
+        book_path: str | Path | None,
+    ) -> dict[str, Any] | str | None:
+        explicit = payload.get("prior_conclusion") or payload.get("previous_disposition")
+        if explicit:
+            return str(explicit)
+        if book_path is not None:
+            try:
+                latest = VerdictBook(book_path).latest_for_layer(layer_id)
+                if latest is not None:
+                    return latest
+            except (OSError, ValueError, json.JSONDecodeError):
+                pass
+        rows = self.store.query_verdict_records(limit=1, layer_id=layer_id)
+        return rows[0] if rows else None
+
+    def run_monitoring_verdict(
+        self,
+        payload: dict[str, Any],
+        book_path: str | Path | None = None,
+        output_path: str | Path | None = None,
+        apply_breaker: bool = True,
+        persist: bool = True,
+    ) -> dict[str, Any]:
+        """Run the enhanced monitoring entry and consolidate a readable verdict.
+
+        The returned bundle contains the probe guard report, per-station noise
+        adjudication and telemetry, and the consolidated ``verdict`` record
+        (STOP_REPAIR / RELEASE / PENDING_REVIEW).  When ``book_path`` is given
+        the verdict is appended to an atomically rewritten JSON book; when
+        ``output_path`` is given the single verdict record is written there.
+        """
+        layer_id = str(payload.get("layer_id") or "luthier_matching_algo")
+        edition = get_current_edition(self.store, self.registry_id)
+        layer_spec = next((lyr for lyr in edition.layers if lyr.layer_id == layer_id), None)
+        if layer_spec is None and edition.layers:
+            layer_spec = edition.layers[0]
+            layer_id = layer_spec.layer_id
+        current_tripped = bool(layer_spec.tripped if layer_spec is not None else False)
+
+        monitoring_cfg = dict(self.monitoring_cfg)
+        monitoring_cfg.setdefault("welford_eps", float(self.seed_cfg.get("welford_eps", 1e-8)))
+
+        prior = self._resolve_prior_verdict(payload, layer_id, book_path)
+        evaluation = evaluate_monitoring_fleet(
+            payload,
+            monitoring_cfg=monitoring_cfg,
+            edition=edition,
+            prior_verdict=prior,
+            current_layer_tripped=current_tripped,
+        )
+        bundle = evaluation.bundle
+        verdict = bundle["verdict"]
+
+        registry_commit = None
+        if verdict.get("disposition") == "STOP_REPAIR" and apply_breaker and evaluation.binding_telemetry is not None:
+            fresh_edition = get_current_edition(self.store, self.registry_id)
+            trip_decision = evaluate_and_apply_breaker(
+                evaluation.binding_telemetry,
+                fresh_edition,
+                store=self.store,
+            )
+            registry_commit = {
+                "tripped": trip_decision.tripped,
+                "winning_rule": trip_decision.winning_rule,
+                "status_code": trip_decision.status_code,
+                "evaluated_config_hash": trip_decision.evaluated_config_hash,
+                "new_config_hash": trip_decision.new_config_hash,
+                "new_revision": trip_decision.new_revision,
+                "binding_station_id": evaluation.binding_station_id,
+            }
+            verdict["registry_commit"] = registry_commit
+
+        if persist:
+            self.store.append_verdict_record(verdict)
+
+        write_output = None
+        if output_path is not None:
+            write_output = atomic_write_json(output_path, verdict)
+            bundle["write_output"] = write_output
+
+        book_write = None
+        if book_path is not None:
+            book_write = VerdictBook(book_path).append(verdict)
+            bundle["book_write"] = book_write
+
+        bundle["edition_after"] = get_current_edition(self.store, self.registry_id).to_dict()
+        bundle["registry_commit"] = registry_commit
+        return bundle
+
+    def read_verdict_book(self, book_path: str | Path) -> dict[str, Any]:
+        return VerdictBook(book_path).read()
 
     def ledger_overview(self) -> dict[str, Any]:
         return build_ledger_overview(self.store).to_dict()

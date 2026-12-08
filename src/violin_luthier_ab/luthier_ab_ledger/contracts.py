@@ -45,6 +45,7 @@ class LedgerBundleExport:
     bytes_written: int = 0
     reason_code: str = "OK"
     error: str | None = None
+    exported_verdicts: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -52,6 +53,7 @@ class LedgerBundleExport:
             "destination": self.destination,
             "exported_receipts": self.exported_receipts,
             "exported_trips": self.exported_trips,
+            "exported_verdicts": self.exported_verdicts,
             "bytes_written": self.bytes_written,
             "reason_code": self.reason_code,
             "error": self.error,

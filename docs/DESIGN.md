@@ -16,6 +16,11 @@
 | `violin_exp_registry` | SQLite WAL 乐观锁发版、时间窗重叠标记与 `config_hash` 广播 | `POST /api/ab/registry/publish` / `cli.py publish-exp` | `src/violin_luthier_ab/violin_exp_registry/service.py` | `tests/test_violin_exp_registry.py` |
 | `luthier_ab_ledger` | 核验 `config_hash` 后持久化分流与熔断凭证，支持原子导出与退化 | `GET /api/ab/ledger` / `cli.py dump-ledger` | `src/violin_luthier_ab/luthier_ab_ledger/service.py` | `tests/test_luthier_ab_ledger.py` |
 | `strings_oos_probe` | 平移 Softmax/LogSumExp 亲和打分、温度校准与 OOD 工单拒判 | `POST /api/ab/oos-probe` / `pipeline.py` | `src/violin_luthier_ab/strings_oos_probe/service.py` | `tests/test_strings_oos_probe.py` |
+| `probe_workstation_guard` | 拾音探头稳健毛刺检测、探头与工位隔离、其他工位照常判定 | `POST /api/ab/probe/guard` / `cli.py run` | `src/violin_luthier_ab/probe_workstation_guard/service.py` | `tests/test_probe_workstation_guard.py` |
+| `adaptive_noise_policy` | 爆音/渐进杂音潮模式分类、系统裁定抑噪尺度与 `basis_hash` 复查依据 | `POST /api/ab/noise/policy` / `cli.py run` | `src/violin_luthier_ab/adaptive_noise_policy/service.py` | `tests/test_adaptive_noise_policy.py` |
+| `monitoring_verdict` | 停修/放行/待复核结论收口、全零零方差保留原结论、JSON 结论簿可回读 | `POST /api/ab/monitor/verdict` / `GET /api/ab/verdicts` / `cli.py run`·`verdicts` | `src/violin_luthier_ab/monitoring_verdict/service.py` | `tests/test_monitoring_verdict.py` |
+| `performance_bench` | 吞吐 ≥1.3× 基线、p99 尾时延与峰值内存门禁 | `cli.py bench` / `POST /api/ab/bench/run` | `src/violin_luthier_ab/performance_bench/service.py` | `tests/test_performance_bench.py` |
+| `fault_replay` | 内置故障场景重放与种子化 fuzz 不变量校验 | `cli.py fault-replay` / `cli.py fuzz` | `src/violin_luthier_ab/fault_replay.py` | `tests/test_fault_replay.py` |
 
 ## 3. 关键边界条件与防错设计
 | 边界场景 | 潜在风险 | 本项目设计策略 | 代码实现 | 验证测试 |
@@ -28,6 +33,11 @@
 | 空实验桶、零方差平局或极度失衡样本 | SRM 卡方或 Welch 检验出现 `0/0` 崩溃 | 空桶与零方差分支直接返回明确状态码且不触发除零 | `src/violin_luthier_ab/strings_uplift_eval/service.py` | `tests/test_strings_uplift_eval.py::TestStringsUpliftEval::test_empty_arm_and_zero_variance_safe_status` |
 | 分布外乐器工单误入推荐校准通道 | 碳纤维大提琴等异常工单获得虚假高置信分流 | 温度缩放降低 ECE 并结合自由能与中心距离拒判 OOD 工单 | `src/violin_luthier_ab/strings_oos_probe/service.py` | `tests/test_strings_oos_probe.py::TestStringsOosProbe::test_temperature_calibration_and_ood_rejection` |
 | 换版或熔断回切后下游仍复用旧分流配置 | 熔断已生效但分流缓存与台账仍写入旧版本结果 | 注册库变更更新 `config_hash` 并清除旧缓存，下游强校验哈希一致性 | `src/violin_luthier_ab/luthier_ab_ledger/service.py` | `tests/test_end_to_end.py::TestEndToEndViolinLuthierAb::test_breaker_trip_invalidates_matrix_and_ledger` |
+| 对照与实验组全零且零方差却被当成“无杂音=放行” | 退化统计给出虚假放行证据，覆盖上一轮停修结论 | 全零零方差固定落 `PENDING_REVIEW`，`release_evidence=false`，经载荷/结论簿/SQLite 解析并保留 `preserved_disposition` 原结论 | `src/violin_luthier_ab/monitoring_verdict/service.py` | `tests/test_monitoring_verdict.py::TestVerdictAdjudicationRules::test_all_zero_zero_variance_is_pending_and_never_release` |
+| 单个拾音探头突发毛刺污染整线计数 | 故障探头把毛刺送入聚合统计，导致误停或错误抑噪 | 稳健 MAD/IQR 瞬态检测命中后隔离该探头及其工位，该工位退出裁决；其他工位独立照常判定 | `src/violin_luthier_ab/probe_workstation_guard/service.py` | `tests/test_probe_workstation_guard.py::TestProbeFleetIsolation::test_glitched_probe_and_whole_workstation_isolated_others_active` |
+| 重手抑噪压住爆音误停，却抹平换季干燥的渐进杂音潮 | 单一固定抑噪尺度在“爆音”与“渐进潮”间顾此失彼 | 模式分类（Theil–Sen 趋势 + 半段中位数 + 瞬态毛刺）由系统裁定 OFF/LIGHT/MEDIUM/HEAVY；爆音重抑、渐进轻保趋势，全部规则与 `basis_hash` 留档 | `src/violin_luthier_ab/adaptive_noise_policy/service.py` | `tests/test_adaptive_noise_policy.py::TestScaleAdjudicationAndSuppression` |
+| 结论只打印在终端、事后无法回读复查 | 停修/放行结论无持久凭证，无法审计与跨周期保留 | `VerdictRecord` 原子写入 JSON 结论簿并镜像 SQLite，支持 `verdicts` CLI、`GET /api/ab/verdicts` 与 ledger 导出包回读 | `src/violin_luthier_ab/monitoring_verdict/service.py` | `tests/test_monitoring_verdict.py::TestVerdictBookReadback` |
+| 高峰吞吐退化或尾时延/内存失控 | 增强监测链路引入过多统计与序列化开销 | `bench` 以同单位对比新热路径与既有入口，强制吞吐比 ≥1.30、p99 ≤100ms、RSS ≤256MiB，失败退出码 1 | `src/violin_luthier_ab/performance_bench/service.py` | `tests/test_performance_bench.py::TestPerformanceBench::test_default_gates_pass_with_margins` |
 
 ## 4. 核心一致性与工程不变式
 - **确定性分桶与顺序无关仲裁**：相同工单实体键与层盐值在任意运行环境产生完全一致的实验桶归属；多条互斥规则或熔断规则同时命中时，仲裁结果与输入规则排列顺序无关。

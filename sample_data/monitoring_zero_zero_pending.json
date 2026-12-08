@@ -1,0 +1,28 @@
+{
+  "run_id": "sample-zero-zero-pending-001",
+  "batch_id": "sample-zero-zero-batch",
+  "dispatch_epoch": 1765200000,
+  "layer_id": "luthier_matching_algo",
+  "prior_conclusion": "STOP_REPAIR",
+  "note": "对照与实验组十四日杂音返修计数全为 0 且零方差：统计无区分度，保留上一轮停修结论待复核，本结果不得作为放行证据。",
+  "probe_telemetry": {
+    "probes": [
+      {
+        "probe_id": "P-ZERO-1",
+        "workstation_id": "WS-ZERO",
+        "signal": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      }
+    ]
+  },
+  "workstations": [
+    {
+      "workstation_id": "WS-ZERO",
+      "name": "零返修计数工位（全零零方差）",
+      "observed_counts": {"control_master": 80, "treat_acoustic_nn": 80},
+      "control_arm": "control_master",
+      "treatment_arm": "treat_acoustic_nn",
+      "control_buzz_rates": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "treatment_buzz_rates": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    }
+  ]
+}

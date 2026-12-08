@@ -102,11 +102,13 @@ def export_ab_ledger_bundle(
     receipts = store.query_ledger_receipts(limit=limit)
     trips = store.query_trip_history()
     propagation = store.query_propagation_events()
+    verdicts = store.query_verdict_records(limit=limit)
     overview = build_ledger_overview(store, limit=limit)
     payload = {
         "overview": overview.to_dict(),
         "breaker_trips": trips,
         "propagation_log": propagation,
+        "monitoring_verdicts": verdicts,
         "receipts": receipts,
     }
     res = store.atomic_dump_json(destination, payload)
@@ -125,6 +127,7 @@ def export_ab_ledger_bundle(
         destination=str(res["path"]),
         exported_receipts=len(receipts),
         exported_trips=len(trips),
+        exported_verdicts=len(verdicts),
         bytes_written=int(res["bytes"]),
         reason_code="OK",
         error=None,
